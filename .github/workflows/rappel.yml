@@ -1,0 +1,27 @@
+name: Rappel drive + réveil Supabase
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rappel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appel de la fonction (rappel veille du drive, garde Supabase éveillé)
+        run: |
+          curl -s -X POST "https://ypbtyxhdpxlmgmypiipv.supabase.co/functions/v1/push" \
+            -H "Authorization: Bearer ${{ env.ANON }}" -H "apikey: ${{ env.ANON }}" \
+            -H "Content-Type: application/json" -d '{"action":"cron"}'
+        env:
+          ANON: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwYnR5eGhkcHhsbWdteXBpaXB2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MjM4NTIsImV4cCI6MjExMTM5OTg1Mn0.H5PGaNV4-HLhU_5fMH_FqRwyRFoLeKlzVm_sQmNimtc
+      - uses: actions/checkout@v4
+      - name: Petite trace tous les 30 jours (évite l'arrêt automatique de GitHub)
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt 2592000 ]; then
+            date -u > .keepalive
+            git config user.name "rappel-bot"; git config user.email "rappel-bot@users.noreply.github.com"
+            git add .keepalive && git commit -m "keepalive" && git push
+          fi
