@@ -567,7 +567,7 @@ function vPlus(){
   it('','👤','Prénom : '+esc(LS.get('nc_prenom')||'—'),'Affiché dans les notifications','data-act="prenom"')+
   it('','🔔',LS.get('nc_notif')?'Notifications activées':'Activer les notifications','Menu modifié · liste prête · rappel la veille du drive','data-act="notif"')+
   `<div class="step" style="padding:12px 14px;border:0"><span class="oi">⏰</span><div class="grow"><b>Rappel la veille du drive</b><div class="seg" style="margin-top:6px">${[18,19,20,21].map(h=>`<button data-act="rappel" data-h="${h}" class="${(S.rappelH||19)===h?'on':''}">${h}h</button>`).join('')}</div></div></div>`+
-  it('','🚪','Quitter ce foyer','Sur ce téléphone seulement','data-act="out"')+`</div>`;
+  it('','🚪','Quitter ce foyer','Sur ce téléphone seulement','data-act="out"')+`</div>`+`<div style="text-align:center;margin:28px 0 10px;color:var(--mut);font-size:13px">Une création <b style="color:var(--txt);letter-spacing:.02em">Didyme Lab</b> 🧪</div>`;
 }
 const listSig=()=>JSON.stringify(['menu-only',S.debut,dur(),days().map(d=>meal(key(d))),S.stock,S.tpl?.length,S.lcl?.length,S.removed,S.qadj,Object.values(S.plats||{}).map(p=>p.ing?.length||0)]);
 
