@@ -493,7 +493,7 @@ function vMenu(){
   <div class="step"><span class="num">2</span><div class="grow"><b>Pour quand ?</b><div class="mut">Drive ${dd(ds[0])} · jusqu'au ${f(ds.at(-1))}</div>
    <div class="row" style="margin-top:8px"><button class="s" data-act="prev" aria-label="Période précédente">◀</button><div class="seg">${[[7,'1 semaine'],[14,'2 semaines']].map(([n,l])=>`<button data-act="dur" data-n="${n}" class="${dur()===n?'on':''}">${l}</button>`).join('')}</div><button class="s" data-act="next" aria-label="Période suivante">▶</button></div>
    <details class="mut" style="margin-top:6px"><summary>Changer le jour du drive</summary><input type="date" id="debut" value="${S.debut}" style="margin-top:6px"></details></div></div>
-  <div class="step" style="border:0"><span class="num">3</span><div class="grow"><b>Le menu</b><div class="mut">${nfill?`${nfill} repas prévus`:'Lundi tarte, mardi soupe, vendredi et samedi soir dehors : déjà notés'}</div></div></div>
+  <div class="step" style="border:0"><span class="num">3</span><div class="grow"><b>Le menu</b><div class="mut">${nfill?`${nfill} repas prévus`:(S.fixes?'Lundi tarte, mardi soupe, vendredi et samedi soir dehors : déjà notés':'Aucun repas pour l\'instant : touche ✨ ou écris tes plats')}</div></div></div>
   <button class="p big" data-act="gen">✨ ${nfill>6?'Compléter le menu':'Créer le menu'}</button>
   <div class="row" style="justify-content:space-between;margin-top:8px"><button class="s ${S.diete?'dieton':''}" data-act="diete">🥗 Léger ${S.diete?'activé':'désactivé'}</button><button class="s" data-act="reset0">🧹 Remettre à zéro</button></div>
  </div>
@@ -862,7 +862,9 @@ document.addEventListener('click',e=>{
  else if(a==='gen')gen(false);
  else if(a==='genall'){if(confirm('Remplacer tout le menu de la période ?'))gen(true)}
  else if(a==='dice')dice(k,s);
- else if(a==='pers'){const d=parseD(k),p=pers(d,s);set(`menu.${k}.p${s}`,p===0?4:p-1)}
+ else if(a==='pers'){const d=parseD(k),p=pers(d,s);
+  sheet(`<h3 style="margin-top:0">👤 Combien de personnes ?</h3><div class="mut" style="margin-bottom:10px;text-transform:capitalize">${d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})} · ${s}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${[0,1,2,3,4,5,6,7,8,9,10,12].map(n=>`<button class="ppick ${n===p?'p':''}" data-n="${n}" style="padding:14px 0;font-size:18px">${n===0?'✕':n}</button>`).join('')}</div><div class="mut" style="margin-top:10px">✕ = personne ne mange à la maison</div>`,()=>{});
+  document.querySelectorAll('#modal .ppick').forEach(b=>b.onclick=()=>{set(`menu.${k}.p${s}`,+b.dataset.n);close()})}
  else if(a==='build')build();
  else if(a==='add'){let n=$('#addn').value.trim();if(n){n=matchName(n);const ex=Object.entries(S.liste||{}).find(([,x])=>low(x.n)===low(n)||sameProd(x.n,n));if(ex){store.setMany(ex[1].src==='manuel'?{[`liste.${ex[0]}.q`]:ex[1].q+1}:{[`qadj.${rk(ex[1].n)}`]:ex[1].q+1,[`removed.${rk(ex[1].n)}`]:undefined});return}}if(n){const g=plats().flatMap(p=>p.ing).concat(S.rec||[]).find(x=>low(x.n)===low(n));const r=g?.r||rayonOf(n),u={[`liste.${uid()}`]:{n,r,q:1,coche:false,src:'manuel'}};if(!(S.hab||[]).some(x=>low(x.n)===low(n))&&!(S.rec||[]).some(x=>low(x.n)===low(n)))u.hab=[...(S.hab||[]),{n,r}];store.setMany(u)}}
  else if(a==='ck')set(`liste.${id}.coche`,t.checked);
