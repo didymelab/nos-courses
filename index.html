@@ -476,11 +476,11 @@ function render(){
  document.getElementById('dl-prod').innerHTML=[...prods].sort().map(n=>`<option value="${esc(n)}">`).join('');
  if(tab==='courses'&&S.lsig!==listSig()){build();return}
  if(tab==='menu'&&!(S.fixedDone||{})[(S.debut+'/'+dur()).replace(/[./]/g,'_')]&&ensureFixed())return;
- const v=tab==='menu'?vMenu():tab==='courses'?vCourses():tab==='stock'?vStock():tab==='plus'?vPlus():vPlats();
- $('#app').innerHTML=`<header><h1>${{menu:'📅 Menu',courses:'🛒 Liste',stock:'🥩 Ce qui reste',plats:'🍽️ Plats',plus:'⚙️ Réglages'}[tab]}</h1>
+ const v=tab==='menu'?vMenu():tab==='courses'?vCourses():tab==='stock'?vStock():tab==='plus'?vPlus():tab==='memo'?vMemo():vPlats();
+ $('#app').innerHTML=`<header><h1>${{menu:'📅 Menu',courses:'🛒 Liste',stock:'🥩 Ce qui reste',plats:'🍽️ Plats',plus:'⚙️ Réglages',memo:'📝 Mémo'}[tab]}</h1>
   <span class="mode">☁️ Partagé</span></header>${v}`;
  document.querySelector('nav')?.remove();
- document.body.insertAdjacentHTML('beforeend',`<nav>${[['menu','📅','Menu'],['courses','🛒','Liste'],['plus','⚙️','Réglages']].map(([t,i,l])=>`<button data-tab="${t}" class="${tab===t||(t==='plus'&&['stock','plats'].includes(tab))?'on':''}"><b>${i}</b>${l}</button>`).join('')}</nav>`);
+ document.body.insertAdjacentHTML('beforeend',`<nav>${[['menu','📅','Menu'],['courses','🛒','Liste'],['memo','📝','Mémo'],['plus','⚙️','Réglages']].map(([t,i,l])=>`<button data-tab="${t}" class="${tab===t||(t==='plus'&&['stock','plats'].includes(tab))?'on':''}"><b>${i}</b>${l}</button>`).join('')}</nav>`);
 }
 
 function ensureFixed(){const pk=(S.debut+'/'+dur()).replace(/[./]/g,'_');if((S.fixedDone||{})[pk])return false;const M={},u={};days().forEach(d=>M[key(d)]={...meal(key(d))});applyFixed(M,u,false);u[`fixedDone.${pk}`]=true;store.setMany(u);return true}
@@ -555,6 +555,18 @@ function vCourses(){
  h+=`<a href="https://www.leclercdrive.fr/" target="_blank" rel="noopener" style="text-decoration:none"><button class="p" style="width:100%;margin-top:6px">🛒 Ouvrir Leclerc Drive</button></a>`;
  return h;
 }
+function vMemo(){
+ const L=Object.entries(S.memo||{}).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
+ const row=([id,x])=>`<div class="it"><span class="ico" style="width:36px;height:36px;font-size:19px">${x.buy?'🛒':'📝'}</span><span class="n" style="display:flex;flex-direction:column;gap:2px"><span class="pn" style="font-weight:500">${esc(x.t)}</span><span class="pf">${esc(x.by||'')}${x.by?' · ':''}${new Date(x.ts||0).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span></span><button class="s" data-act="mbuy" data-id="${id}" title="Changer">${x.buy?'📝':'🛒'}</button><button class="s" data-act="mdel" data-id="${id}">✕</button></div>`;
+ const A=L.filter(([,x])=>x.buy),N=L.filter(([,x])=>!x.buy);
+ return `<div class="card"><div class="row"><input id="memot" placeholder="Ex : plus de sel, papier toilette…" enterkeyhint="done"></div>
+  <div class="seg" style="margin-top:10px"><button data-act="mkind" data-k="1" class="${memoBuy?'on':''}">🛒 À acheter</button><button data-act="mkind" data-k="0" class="${memoBuy?'':'on'}">📝 Note</button></div>
+  <button class="p big" data-act="madd" style="margin-top:10px">Ajouter</button></div>
+ <h2>🛒 À acheter au prochain drive (${A.length})</h2><div class="card">${A.map(row).join('')||'<div class="mut">Rien pour l\'instant. Ce qui est noté ici s\'ajoute tout seul à la liste.</div>'}</div>
+ <h2>📝 Notes (${N.length})</h2><div class="card">${N.map(row).join('')||'<div class="mut">Ce que vous voulez retenir : un produit qui vous a plu, une marque à éviter…</div>'}</div>
+ <p class="mut" style="margin:8px 4px">Les achats sont effacés à la « Nouvelle période ». Les notes restent.</p>`;
+}
+let memoBuy=true;
 function vPlus(){
  const it=(act,ico,t,d,attr)=>`<button class="opt" ${attr}><span class="oi">${ico}</span><span class="grow" style="text-align:left"><b>${t}</b><br><span class="mut">${d}</span></span><span class="mut">›</span></button>`;
  return `<div class="card" style="padding:6px 0">`+
@@ -569,7 +581,7 @@ function vPlus(){
   `<div class="step" style="padding:12px 14px;border:0"><span class="oi">⏰</span><div class="grow"><b>Rappel la veille du drive</b><div class="seg" style="margin-top:6px">${[18,19,20,21].map(h=>`<button data-act="rappel" data-h="${h}" class="${(S.rappelH||19)===h?'on':''}">${h}h</button>`).join('')}</div></div></div>`+
   it('','🚪','Quitter ce foyer','Sur ce téléphone seulement','data-act="out"')+`</div>`+`<div style="text-align:center;margin:28px 0 10px;color:var(--mut);font-size:13px">Une création <b style="color:var(--txt);letter-spacing:.02em">Didyme Lab</b> 🧪</div>`;
 }
-const listSig=()=>JSON.stringify(['menu-only',S.debut,dur(),days().map(d=>meal(key(d))),S.stock,S.tpl?.length,S.lcl?.length,S.removed,S.qadj,Object.values(S.plats||{}).map(p=>p.ing?.length||0)]);
+const listSig=()=>JSON.stringify(['menu-only',S.debut,dur(),days().map(d=>meal(key(d))),S.stock,S.tpl?.length,S.lcl?.length,S.removed,S.qadj,Object.values(S.memo||{}).filter(x=>x.buy).map(x=>x.t),Object.values(S.plats||{}).map(p=>p.ing?.length||0)]);
 
 const fq=q=>q%1?(Math.floor(q)||'')+'½':q;
 const UL={pc:'pièces / tranches',g:'grammes',pk:'paquets'};
@@ -800,6 +812,7 @@ function build(){
  const find=(n,loose)=>need[low(n)]?low(n):keys.find(k=>sameProd(need[k].n,n,loose));
  const base=(n,r,q,lc)=>{const k=find(n,false);if(k){need[k].b=Math.max(need[k].b,q);if(lc)need[k].lb=Math.max(need[k].lb||0,q);return}const kk=low(n);need[kk]={n,r:(r&&r!=='Autre')?r:rayonOf(n),b:q,m:0,lb:lc?q:0};keys.push(kk)};
  Object.values(menuNeed()).forEach(x=>{const k=find(x.n,true);if(k){need[k].m+=x.q;need[k].f=[...(need[k].f||[]),...x.f]}else{const kk=low(x.n);need[kk]={n:x.n,r:x.r,b:0,m:x.q,f:x.f};keys.push(kk)}});
+ Object.values(S.memo||{}).filter(x=>x.buy).forEach(x=>{const n=matchName(x.t);const k=find(n,true);if(k)need[k].b=Math.max(need[k].b,1);else{const kk=low(n);need[kk]={n,r:rayonOf(n),b:1,m:0};keys.push(kk)}});
  const sm=stockMap();
  const old=Object.entries(S.liste||{}),done=new Set(old.filter(([,x])=>x.coche).map(([,x])=>low(x.n))),nl={};
  old.forEach(([id,x])=>{if(x.src==='manuel')nl[id]=x});
@@ -875,7 +888,7 @@ document.addEventListener('click',e=>{
  else if(a==='pret'){const miss=Object.values(S.liste||{}).filter(x=>x.alt&&!x.pick?.length);if(!miss.length||confirm(`Format pas encore choisi pour : ${miss.map(x=>x.n).join(', ')}.\nValider quand même ?`))set('pret',Date.now())}
  else if(a==='alt'){const j=+t.dataset.a,p=[...(it.pick||[])];const i2=p.indexOf(j);i2<0?p.push(j):p.splice(i2,1);set(`liste.${id}.pick`,p.sort())}
  else if(a==='unpret')set('pret',null);
- else if(a==='reset'){if(confirm('Nouveau drive : vider la liste et passer à la période suivante ?\n(Pense à mettre à jour 🥩 Stock)'))store.setMany({liste:{},removed:{},qadj:{},pret:null,debut:addD(S.debut,dur())})}
+ else if(a==='reset'){if(confirm('Nouveau drive : vider la liste et passer à la période suivante ?\n(Pense à mettre à jour 🥩 Stock)'))store.setMany({memo:Object.fromEntries(Object.entries(S.memo||{}).filter(([,x])=>!x.buy)),liste:{},removed:{},qadj:{},pret:null,debut:addD(S.debut,dur())})}
  else if(a==='away'){chooseOut=chooseOut===k?null:k;render()}
  else if(a==='outset'){chooseOut=null;const v=t.dataset.v;set(`menu.${k}.out`,v==='jour'?true:v||false)}
  else if(a==='hab'){const x=S.hab[+t.dataset.i];store.setMany({[`liste.${uid()}`]:{n:x.n,r:x.r,q:x.q||1,coche:false,src:'hab'},[`removed.${rk(x.n)}`]:undefined})}
@@ -897,13 +910,17 @@ document.addEventListener('click',e=>{
  else if(a==='filt'){filt=t.dataset.f;render()}
  else if(a==='newplat')editPlat(null);
  else if(a==='pasteplats')pastePlats();
+ else if(a==='mkind'){memoBuy=t.dataset.k==='1';render()}
+ else if(a==='madd'){const v=$('#memot').value.trim();if(v){set(`memo.${uid()}`,{t:v,buy:memoBuy,ts:Date.now(),by:LS.get('nc_prenom')||''});toast(memoBuy?'🛒 Ajouté à la liste du prochain drive':'📝 Note ajoutée')}}
+ else if(a==='mbuy'){const x=S.memo[id];set(`memo.${id}.buy`,!x.buy)}
+ else if(a==='mdel')store.setMany({[`memo.${id}`]:undefined});
  else if(a==='export'){const j=JSON.stringify({...S,lsig:undefined});const done=()=>toast('✅ Données copiées : colle-les dans la nouvelle appli');
   navigator.clipboard?.writeText(j).then(done).catch(()=>{sheet(`<h3 style="margin-top:0">📤 Mes données</h3><div class="mut">Sélectionne tout et copie :</div><textarea id="exj" rows="8">${esc(j)}</textarea>`,()=>{});setTimeout(()=>{$('#exj').select()},100)})}
  else if(a==='edit')editPlat(id);
  else if(a==='rec')editRec();
 });
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='debut'&&t.value)return set('debut',t.value);if(t.closest('#app')&&t.dataset.k&&t.dataset.s)setMeal(t.dataset.k,t.dataset.s,t.value)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='addn')document.querySelector('[data-act=add]').click();if(e.key==='Enter'&&e.target.id==='stn')document.querySelector('[data-act=stadd]').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='addn')document.querySelector('[data-act=add]').click();if(e.key==='Enter'&&e.target.id==='memot')document.querySelector('[data-act=madd]').click();if(e.key==='Enter'&&e.target.id==='stn')document.querySelector('[data-act=stadd]').click()});
 
 window.__dbg={stockMap:()=>stockMap(),canon};
 const saved=LS.get('nc_code');saved?connect(saved):pinScreen();
