@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Nos courses">
+<meta name="apple-mobile-web-app-title" content="Menu Maison">
 <meta name="theme-color" content="#F2F2F7">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Nos courses</title>
+<title>Menu Maison</title>
 <style>
 :root{--pri:#0f766e;--pri2:#ccfbf1;--acc:#f97316;--bg:#f4f6f5;--card:#fff;--txt:#1f2937;--mut:#6b7280;--bd:#e5e7eb;--r:14px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -427,7 +427,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!document.a
 const genCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(12));return [...r].map(x=>A[x%A.length]).join('')};
 function pinScreen(msg=''){
  const j=(location.hash.match(/rejoindre=([A-Za-z0-9-]+)/)||[])[1]||'';
- $('#app').innerHTML=`<div class="pin card" style="margin-top:10vh"><div style="font-size:44px">🛒</div><h1 style="margin:6px 0">Nos courses</h1>
+ $('#app').innerHTML=`<div class="pin card" style="margin-top:10vh"><div style="font-size:44px">🛒</div><h1 style="margin:6px 0">Menu Maison</h1>
  <div class="mut" style="margin-bottom:14px">Menu et liste de courses, partagés dans le foyer</div>
  <input id="pre" placeholder="Ton prénom" value="${esc(LS.get('nc_prenom')||'')}" style="text-align:center;margin:0 0 14px;font-size:17px;letter-spacing:0">
  ${j?'':`<button class="p big" id="mk">🏠 Créer notre foyer</button><div class="mut" style="margin:16px 0 8px">— ou rejoindre un foyer —</div>`}
@@ -459,8 +459,8 @@ async function makeFoyer(data){
  $('#shr').onclick=()=>shareCode();$('#go').onclick=()=>store.start();
 }
 function shareUrl(){return location.origin+location.pathname+'#rejoindre='+fmtCode(CODE)}
-async function shareCode(){const t=`Rejoins notre foyer sur Nos courses 🛒\nCode : ${fmtCode(CODE)}\n${shareUrl()}`;
- try{if(navigator.share)return await navigator.share({title:'Nos courses',text:t})}catch(e){return}
+async function shareCode(){const t=`Rejoins notre foyer sur Menu Maison 🛒\nCode : ${fmtCode(CODE)}\n${shareUrl()}`;
+ try{if(navigator.share)return await navigator.share({title:'Menu Maison',text:t})}catch(e){return}
  try{await navigator.clipboard.writeText(t);toast('Lien copié : colle-le dans un message')}catch(e){toast('Code : '+fmtCode(CODE))}}
 async function connect(code,fromJoin){
  try{store=await supaStore(code,onData)}catch(e){return pinScreen('⚠️ Connexion impossible (réseau ?) : '+e.message)}
