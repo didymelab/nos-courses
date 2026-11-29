@@ -645,33 +645,32 @@ function parseLines(txt){return txt.split(/\n/).map(l=>l.replace(/^[\s\-•*·�
  return{raw:l,n,v,u}})}
 function pasteStock(){
  sheet(`<h3 style="margin-top:0">📋 Coller ce qui reste</h3>
-  <textarea id="pt" rows="5" placeholder="Colle ici (appui long → Coller)&#10;ex : 2 steaks hachés&#10;10 tranches de cheddar&#10;500 g de poulet"></textarea><div id="res"></div>`,
-  ()=>{const rows=[...document.querySelectorAll('#modal .ps')].map(r=>({n:r.querySelector('.gn').value.trim(),v:+String(r.querySelector('.gq').value).replace(',','.')||0,u:r.querySelector('.gu').value})).filter(x=>x.n&&x.v>0);
-   const base=$('#repl').checked?{}:structuredClone(S.stock||{});
+  <textarea id="pt" rows="5" placeholder="Colle ici (appui long → Coller)&#10;ex : 2 steaks hachés&#10;10 tranches de cheddar&#10;500 g de poulet"></textarea><div id="res"></div><div class="bar"><button data-x>Annuler</button><button class="p" data-save>✅ Enregistrer le stock</button></div>`,
+  ()=>{if(dirty)ana();const rows=[...document.querySelectorAll('#modal .ps')].map(r=>({n:r.querySelector('.gn').value.trim(),v:+String(r.querySelector('.gq').value).replace(',','.')||0,u:r.querySelector('.gu').value})).filter(x=>x.n&&x.v>0);
+   const base=($('#repl')?.checked??true)?{}:structuredClone(S.stock||{});
    rows.forEach(x=>{const s2=mkStock(x.n,x.v,x.u),e=Object.entries(base).find(([,y])=>low(y.n)===low(x.n));
     if(e&&e[1].v==null&&s2.v==null)e[1].q=Math.round((e[1].q+s2.q)*1000)/1000;else base[e?e[0]:uid()]=s2});set('stock',base)});
- const ana=()=>{const L=parseLines($('#pt').value);
+ let ana=()=>{const L=parseLines($('#pt').value);
   $('#res').innerHTML=L.length?`<div class="mut" style="margin:12px 0 6px">Vérifie (tu peux corriger) :</div>`+L.map(x=>`<div class="ing ps" style="grid-template-columns:1fr 58px 92px 34px"><input list="dl-prod" class="gn" value="${esc(x.n)}"><input class="gq" inputmode="decimal" value="${x.v}"><select class="gu">${Object.entries(UL).map(([k,l])=>`<option value="${k}" ${x.u===k?'selected':''}>${l}</option>`).join('')}</select><button class="s" data-del>✕</button></div><div class="mut" style="margin:-4px 0 6px;font-size:12px">« ${esc(x.raw)} »</div>`).join('')+
-  `<label class="ck"><input type="checkbox" id="repl" checked> Remplacer le stock actuel</label><div class="bar"><button data-x>Annuler</button><button class="p" data-save>✅ Enregistrer le stock</button></div>`:''};
- let tmo;$('#pt').oninput=()=>{clearTimeout(tmo);tmo=setTimeout(ana,300)};
- navigator.clipboard?.readText?.().then(t=>{if(t&&t.trim()){$('#pt').value=t;ana()}}).catch(()=>{});
+  `<label class="ck"><input type="checkbox" id="repl" checked> Remplacer le stock actuel</label>`:''};
+ let tmo,dirty=false;const ana0=ana;ana=()=>{dirty=false;clearTimeout(tmo);ana0()};
+ $('#pt').oninput=()=>{dirty=true;clearTimeout(tmo);tmo=setTimeout(ana,120)};$('#pt').onpaste=()=>setTimeout(ana,0);$('#pt').onblur=()=>{if(dirty)ana()};
 }
 const sameProd=(a,b,loose=true)=>{if(low(a)===low(b))return true;const x=wds(a),y=wds(b);if(x.length<1||y.length<1)return false;const inn=(p,q)=>p.every(w=>q.some(v=>v===w||(w.length>4&&v.startsWith(w))||(v.length>4&&w.startsWith(v))));return(x.length>=2&&inn(x,y))||(x.length===1&&x[0].length>=5&&inn(x,y))||(y.length===1&&y[0].length>=5&&inn(y,x))||(y.length>=2&&inn(y,x))||(loose&&x.length>=2&&y.length>=2&&(inn(x.slice(0,2),y)||inn(y.slice(0,2),x)))};
 function rayonOf(n){const k=Object.values(P).find(p=>low(p[0])===low(n));if(k)return RAYONS[RK[k[1]]];const h=(S.hab||[]).find(x=>low(x.n)===low(n));if(h)return h.r;const g=plats().flatMap(p=>p.ing||[]).concat(S.rec||[]).find(x=>low(x.n)===low(n));return g?.r||'Autre'}
 function pastePlats(){
  const typ=l=>/samedi|burger|hot.?dog|raclette|tacos|kebab|frites/i.test(l)?'samedi':/soir|soupe|tarte|wrap|cr[êe]pe|panini|croque|bruschetta|pizza|omelette/i.test(l)?'soir':'midi';
  sheet(`<h3 style="margin-top:0">📋 Coller plusieurs plats</h3><div class="mut" style="margin-bottom:8px">Un plat par ligne. Les ingrédients sont devinés : tu pourras les corriger dans chaque plat.</div>
-  <textarea id="pt" rows="5" placeholder="Colle ici (appui long → Coller)&#10;ex : Lasagnes&#10;Poulet curry riz&#10;Croque-monsieur soir"></textarea><div id="res"></div>`,
-  ()=>{const u={};document.querySelectorAll('#modal .pp2').forEach(r=>{const nom=r.querySelector('.gn').value.trim();if(!nom)return;
+  <textarea id="pt" rows="5" placeholder="Colle ici (appui long → Coller)&#10;ex : Lasagnes&#10;Poulet curry riz&#10;Croque-monsieur soir"></textarea><div id="res"></div><div class="bar"><button data-x>Annuler</button><button class="p" data-save>✅ Ajouter les plats</button></div>`,
+  ()=>{if(dirty)ana();const u={};document.querySelectorAll('#modal .pp2').forEach(r=>{const nom=r.querySelector('.gn').value.trim();if(!nom)return;
     if(plats().some(p=>low(p.nom)===low(nom)))return;
     u[`plats.${uid()}`]={nom,type:r.querySelector('.gt').value,top:r.querySelector('.gs').checked,t:'rapide',d:'leger',ing:guessIng(nom)}});
    const n=Object.keys(u).length;if(n){store.setMany(u);toast?.(`${n} plat${n>1?'s':''} ajouté${n>1?'s':''}`)}});
- const ana=()=>{const L=[...new Set($('#pt').value.split(/\n/).map(l=>l.replace(/^[\s\-•*\d.)]+/,'').trim()).filter(Boolean))];
+ let ana=()=>{const L=[...new Set($('#pt').value.split(/\n/).map(l=>l.replace(/^[\s\-•*\d.)]+/,'').trim()).filter(Boolean))];
   $('#res').innerHTML=L.length?`<div class="mut" style="margin:12px 0 6px">Vérifie (tu peux corriger) :</div>`+L.map(l=>{const nom=l.replace(/\b(midi|soir|samedi)\b/ig,'').replace(/\s+/g,' ').trim(),dej=plats().some(p=>low(p.nom)===low(nom)),ni=guessIng(nom).length;
-   return`<div class="ing pp2" style="grid-template-columns:1fr 86px 34px 34px"><input class="gn" value="${esc(nom)}"><select class="gt">${[['midi','Midi'],['soir','Soir'],['samedi','Samedi']].map(([k,t])=>`<option value="${k}" ${/midi|soir|samedi/i.test(l)?(l.toLowerCase().includes(k)?'selected':''):(typ(l)===k?'selected':'')}>${t}</option>`).join('')}</select><label title="Générateur" style="display:grid;place-items:center">⭐<input type="checkbox" class="gs" checked style="width:18px;height:18px"></label><button class="s" data-del>✕</button></div><div class="mut" style="margin:-4px 0 6px;font-size:12px">${dej?'⚠️ déjà dans vos plats (ignoré)':ni?`${ni} ingrédient${ni>1?'s':''} trouvé${ni>1?'s':''}`:'⚠️ ingrédients à ajouter ensuite'}</div>`}).join('')+
-  `<div class="bar"><button data-x>Annuler</button><button class="p" data-save>✅ Ajouter les plats</button></div>`:''};
- let tmo;$('#pt').oninput=()=>{clearTimeout(tmo);tmo=setTimeout(ana,300)};
- navigator.clipboard?.readText?.().then(t=>{if(t&&t.trim()){$('#pt').value=t;ana()}}).catch(()=>{});
+   return`<div class="ing pp2" style="grid-template-columns:1fr 86px 34px 34px"><input class="gn" value="${esc(nom)}"><select class="gt">${[['midi','Midi'],['soir','Soir'],['samedi','Samedi']].map(([k,t])=>`<option value="${k}" ${/midi|soir|samedi/i.test(l)?(l.toLowerCase().includes(k)?'selected':''):(typ(l)===k?'selected':'')}>${t}</option>`).join('')}</select><label title="Générateur" style="display:grid;place-items:center">⭐<input type="checkbox" class="gs" checked style="width:18px;height:18px"></label><button class="s" data-del>✕</button></div><div class="mut" style="margin:-4px 0 6px;font-size:12px">${dej?'⚠️ déjà dans vos plats (ignoré)':ni?`${ni} ingrédient${ni>1?'s':''} trouvé${ni>1?'s':''}`:'⚠️ ingrédients à ajouter ensuite'}</div>`}).join(''):''};
+ let tmo,dirty=false;const ana0=ana;ana=()=>{dirty=false;clearTimeout(tmo);ana0()};
+ $('#pt').oninput=()=>{dirty=true;clearTimeout(tmo);tmo=setTimeout(ana,120)};$('#pt').onpaste=()=>setTimeout(ana,0);$('#pt').onblur=()=>{if(dirty)ana()};
 }
 function vPlats(){
  const q=low($('#q')?.value);
@@ -840,6 +839,7 @@ const ingRow=(g={n:'',r:'Épicerie salée',q:1},lab)=>`<div class="ing"><input l
 function readIng(){return[...document.querySelectorAll('#modal .ing')].map(r=>({n:r.querySelector('.gn').value.trim(),r:r.querySelector('.gr').value,q:+r.querySelector('.gq').value||0})).filter(x=>x.n)}
 function sheet(html,onSave,lab){
  const m=$('#modal');m.className='on';m.innerHTML=`<div class="sheet">${html}</div>`;
+ m.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
  m.onclick=e=>{if(e.target===m)close();if(e.target.matches('[data-del]'))e.target.parentElement.remove();
   if(e.target.matches('[data-addi]'))$('#ings').insertAdjacentHTML('beforeend',ingRow(undefined,lab));
   if(e.target.matches('[data-x]'))close();if(e.target.matches('[data-save]')){onSave();close()}};
